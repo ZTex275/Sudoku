@@ -72,6 +72,24 @@ public class HintTests
         Assert.Equal(solution[cell], game.Current[cell]);
     }
 
+    [Theory]
+    [InlineData(PuzzleKind.Star)]
+    [InlineData(PuzzleKind.Hoshi)]
+    public void ExpertHint_ExplainsEveryMoveWithoutBareReveal(PuzzleKind kind)
+    {
+        var puzzle = _generator.Generate(kind, Difficulty.Expert, seed: 1);
+        var game = new SudokuGame(puzzle);
+
+        while (!game.Completed)
+        {
+            Assert.True(game.Hint());
+            var hint = game.LastHint!;
+            Assert.NotEqual("solution", hint.Technique);
+            Assert.Equal(game.Solution[hint.Cell], hint.Value);
+            Assert.Contains(hint.Value.ToString(), hint.Explanation);
+        }
+    }
+
     [Fact]
     public void Hint_IsClearedByUndo()
     {

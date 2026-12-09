@@ -38,6 +38,49 @@ public static class HoshiLayout
     public const double ViewSize = 8.2;
 
     public static IReadOnlyList<int[]> AllGroups() => GroupsInternal;
+
+    public static string DescribeGroup(int[] group)
+    {
+        if (group.Length == 0)
+            return "линии";
+
+        var sector = Geom[group[0]].Sector;
+        if (group.Length == Digits && group.All(i => Geom[i].Sector == sector))
+            return $"секторе {sector + 1}";
+
+        foreach (var direction in new[] { 0.0, 60.0, 120.0 })
+        {
+            var angle = direction * Math.PI / 180;
+            var cos = Math.Cos(angle);
+            var sin = Math.Sin(angle);
+            int? key = null;
+            var same = true;
+            foreach (var cell in group)
+            {
+                var projection = -Geom[cell].Cx * sin + Geom[cell].Cy * cos;
+                var bucket = (int)Math.Floor(projection / Height + 1e-9);
+                if (key is null)
+                    key = bucket;
+                else if (bucket != key)
+                {
+                    same = false;
+                    break;
+                }
+            }
+
+            if (!same)
+                continue;
+            return direction switch
+            {
+                0 => "горизонтальной линии",
+                60 => "линии под 60°",
+                _ => "линии под 120°"
+            };
+        }
+
+        return "линии";
+    }
+
     public static int Sector(int cell) => Geom[cell].Sector;
     public static string PolygonPoints(int cell) => Geom[cell].Points;
     public static (double X, double Y) Center(int cell) => (Geom[cell].Cx, Geom[cell].Cy);
