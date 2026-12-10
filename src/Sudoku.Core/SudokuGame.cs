@@ -45,6 +45,8 @@ public sealed class SudokuGame
     {
         if (save.Givens is null || save.Solution is null || save.Current is null)
             return null;
+        if (save.PuzzleKind == PuzzleKind.Hoshi && save.Version < 2)
+            return null;
 
         BoardDefinition board;
         try

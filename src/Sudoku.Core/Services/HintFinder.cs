@@ -73,6 +73,9 @@ public static class HintFinder
     {
         foreach (var group in board.Groups)
         {
+            if (group.Length != board.Size)
+                continue;
+
             var used = 0;
             foreach (var cell in group)
             {
@@ -265,6 +268,9 @@ public static class HintFinder
             var hidden = false;
             foreach (var group in board.Groups)
             {
+                if (group.Length != board.Size)
+                    continue;
+
                 var used = 0;
                 foreach (var cell in group)
                 {
@@ -359,6 +365,9 @@ public static class HintFinder
     {
         foreach (var group in board.Groups)
         {
+            if (group.Length != board.Size)
+                continue;
+
             var cells = group.Where(c => current[c] == 0).ToArray();
             if (cells.Length < 2)
                 continue;
@@ -407,6 +416,9 @@ public static class HintFinder
     {
         foreach (var groupA in board.Groups)
         {
+            if (groupA.Length != board.Size)
+                continue;
+
             var usedA = 0;
             foreach (var cell in groupA)
             {

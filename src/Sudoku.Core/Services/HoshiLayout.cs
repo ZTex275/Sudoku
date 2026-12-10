@@ -50,25 +50,7 @@ public static class HoshiLayout
 
         foreach (var direction in new[] { 0.0, 60.0, 120.0 })
         {
-            var angle = direction * Math.PI / 180;
-            var cos = Math.Cos(angle);
-            var sin = Math.Sin(angle);
-            int? key = null;
-            var same = true;
-            foreach (var cell in group)
-            {
-                var projection = -Geom[cell].Cx * sin + Geom[cell].Cy * cos;
-                var bucket = (int)Math.Floor(projection / Height + 1e-9);
-                if (key is null)
-                    key = bucket;
-                else if (bucket != key)
-                {
-                    same = false;
-                    break;
-                }
-            }
-
-            if (!same)
+            if (!IsLine(group, direction))
                 continue;
             return direction switch
             {
@@ -79,6 +61,27 @@ public static class HoshiLayout
         }
 
         return "линии";
+    }
+
+    private static bool IsLine(int[] group, double directionDeg)
+    {
+        if (group.Length != Digits)
+            return false;
+
+        var angle = directionDeg * Math.PI / 180;
+        var cos = Math.Cos(angle);
+        var sin = Math.Sin(angle);
+        var ordered = Enumerable.Range(0, Geom.Length)
+            .OrderBy(i => -Geom[i].Cx * sin + Geom[i].Cy * cos)
+            .ToArray();
+        for (var line = 0; line < ordered.Length / Digits; line++)
+        {
+            var slice = ordered.Skip(line * Digits).Take(Digits);
+            if (group.All(slice.Contains) && slice.All(group.Contains))
+                return true;
+        }
+
+        return false;
     }
 
     public static int Sector(int cell) => Geom[cell].Sector;
@@ -151,22 +154,6 @@ public static class HoshiLayout
         NeighborInternal = BuildNeighbors(Geom);
     }
 
-    public static bool HasCenterGap(int[] group)
-    {
-        if (group.Length < 8)
-            return false;
-        var xs = group.Select(i => Geom[i].Cx).OrderBy(x => x).ToArray();
-        if (xs[0] >= -0.5 || xs[^1] <= 0.5)
-            return false;
-        for (var i = 1; i < xs.Length; i++)
-        {
-            if (xs[i] - xs[i - 1] > 1.2)
-                return true;
-        }
-
-        return false;
-    }
-
     private static CellGeom Make(int sector, (double X, double Y) a, (double X, double Y) b, (double X, double Y) c)
     {
         var cx = (a.X + b.X + c.X) / 3;
@@ -188,34 +175,21 @@ public static class HoshiLayout
 
     private static int[][] BuildGroups(CellGeom[] geom)
     {
-        var groups = new List<int[]>(36);
-        for (var s = 0; s < 6; s++)
+        var groups = new List<int[]>(Sectors * 4);
+        for (var s = 0; s < Sectors; s++)
             groups.Add(Enumerable.Range(0, geom.Length).Where(i => geom[i].Sector == s).ToArray());
 
+        var linesPerDirection = geom.Length / Digits;
         foreach (var dir in new[] { 0.0, 60.0, 120.0 })
         {
-            var buckets = new Dictionary<int, List<int>>();
             var ang = dir * Math.PI / 180;
             var ca = Math.Cos(ang);
             var sa = Math.Sin(ang);
-            for (var i = 0; i < geom.Length; i++)
-            {
-                var proj = -geom[i].Cx * sa + geom[i].Cy * ca;
-                var key = (int)Math.Floor(proj / Height + 1e-9);
-                if (!buckets.TryGetValue(key, out var list))
-                {
-                    list = [];
-                    buckets[key] = list;
-                }
-
-                list.Add(i);
-            }
-
-            foreach (var list in buckets.Values)
-            {
-                if (list.Count >= 2)
-                    groups.Add(list.ToArray());
-            }
+            var ordered = Enumerable.Range(0, geom.Length)
+                .OrderBy(i => -geom[i].Cx * sa + geom[i].Cy * ca)
+                .ToArray();
+            for (var line = 0; line < linesPerDirection; line++)
+                groups.Add(ordered.Skip(line * Digits).Take(Digits).ToArray());
         }
 
         return groups.ToArray();

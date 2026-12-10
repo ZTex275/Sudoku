@@ -8,7 +8,7 @@ public sealed class SavedCage
 
 public sealed class SavedGame
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int Version { get; set; } = CurrentVersion;
     public PuzzleKind Kind { get; set; } = PuzzleKind.Classic9;

@@ -97,7 +97,7 @@ public class GeneratorTests
     }
 
     [Fact]
-    public void HoshiLayout_HasSixTrianglesAndGappedEightCellLines()
+    public void HoshiLayout_HasSixTrianglesAndNineCellLines()
     {
         var board = BoardFactory.Hoshi();
         Assert.Equal(PuzzleKind.Hoshi, board.Kind);
@@ -105,12 +105,26 @@ public class GeneratorTests
         Assert.Equal(HoshiLayout.Cells, board.CellCount);
         Assert.Equal(6, Enumerable.Range(0, 6).Count(s => board.RegionOfCell.Count(id => id == s) == 9));
 
-        var eights = board.Groups.Where(g => g.Length == 8).ToList();
-        Assert.Equal(6, eights.Count);
-        Assert.Contains(board.Groups, HoshiLayout.HasCenterGap);
+        Assert.All(board.Groups, g => Assert.Equal(9, g.Length));
+        Assert.Equal(HoshiLayout.Sectors * 4, board.Groups.Count);
 
-        var nines = board.Groups.Count(g => g.Length == 9);
-        Assert.True(nines >= 12);
+        var coverage = new int[board.CellCount];
+        foreach (var group in board.Groups)
+            foreach (var cell in group)
+                coverage[cell]++;
+        Assert.All(coverage, count => Assert.Equal(4, count));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Hoshi_Expert_SolutionRespectsEveryLineAndIsUnique(int seed)
+    {
+        var puzzle = _generator.Generate(PuzzleKind.Hoshi, Difficulty.Expert, seed);
+        Assert.All(puzzle.Board.Groups, g => Assert.Equal(puzzle.Board.Size, g.Length));
+        Assert.True(_solver.IsValid(puzzle.Solution, puzzle.Board, allowEmpty: false));
+        Assert.Equal(1, _solver.CountSolutions(puzzle.Givens, puzzle.Board, limit: 2, nodeLimit: 300_000));
     }
 
     [Theory]
@@ -139,7 +153,7 @@ public class GeneratorTests
         {
             Assert.Equal(9, puzzle.Board.Size);
             Assert.Equal(HoshiLayout.Cells, puzzle.Board.CellCount);
-            Assert.Contains(puzzle.Board.Groups, g => g.Length == 8);
+            Assert.All(puzzle.Board.Groups, g => Assert.Equal(9, g.Length));
         }
         if (kind == PuzzleKind.Killer)
         {
